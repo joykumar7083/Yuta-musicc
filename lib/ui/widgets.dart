@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/download_service.dart';
 import '../services/player_service.dart';
 import 'common.dart';
 import 'sheets.dart';
@@ -18,6 +19,9 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final playing =
         context.select<PlayerService, bool>((p) => p.current?.id == track.id);
+    final downloads = context.watch<DownloadService>();
+    final task = downloads.tasks[track.id];
+    final offline = downloads.isDownloaded(track);
     return ListTile(
       onTap: onTap,
       onLongPress: () => showTrackSheet(context, track),
@@ -30,9 +34,25 @@ class TrackTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: Colors.white60)),
-      trailing: IconButton(
-        icon: const Icon(Icons.more_vert, color: Colors.white60),
-        onPressed: () => showTrackSheet(context, track),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (offline)
+            const Icon(Icons.download_done, color: Color(0xFF1DB954), size: 21)
+          else if (task?.state == DownloadState.downloading)
+            const SizedBox(width: 22, height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            IconButton(
+              tooltip: 'Download for offline',
+              icon: const Icon(Icons.download_for_offline_outlined),
+              onPressed: () => downloads.download(track),
+            ),
+          IconButton(
+            icon: const Icon(Icons.more_vert, color: Colors.white60),
+            onPressed: () => showTrackSheet(context, track),
+          ),
+        ],
       ),
     );
   }
