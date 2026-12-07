@@ -22,6 +22,7 @@ class TrackTile extends StatelessWidget {
     final downloads = context.watch<DownloadService>();
     final task = downloads.tasks[track.id];
     final offline = downloads.isDownloaded(track);
+    final localFile = track.audioUrl.startsWith('/') || track.audioUrl.startsWith('file:');
     return ListTile(
       onTap: onTap,
       onLongPress: () => showTrackSheet(context, track),
@@ -39,6 +40,8 @@ class TrackTile extends StatelessWidget {
         children: [
           if (offline)
             const Icon(Icons.download_done, color: Color(0xFF1DB954), size: 21)
+          else if (localFile)
+            const Icon(Icons.phone_android, color: Colors.white54, size: 21)
           else if (task?.state == DownloadState.downloading)
             const SizedBox(width: 22, height: 22,
               child: CircularProgressIndicator(strokeWidth: 2))
