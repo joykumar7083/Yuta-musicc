@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/jiosaavn_source.dart';
 import '../services/music_source.dart';
 import '../services/player_service.dart';
 import 'widgets.dart';
@@ -18,6 +19,7 @@ class _SearchTabState extends State<SearchTab> {
   Future<List<Track>>? _future;
   String _label = '';
   String? _tag;
+  String _quality = '320kbps';
 
   static const _genres = <(String, String, Color)>[
     ('Pop', 'pop', Color(0xFFE13300)),
@@ -58,10 +60,43 @@ class _SearchTabState extends State<SearchTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text('Search',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
+          child: Row(
+            children: [
+              const Expanded(child: Text('Search',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+              PopupMenuButton<String>(
+                tooltip: 'Audio quality',
+                initialValue: _quality,
+                onSelected: (value) {
+                  setState(() => _quality = value);
+                  final source = context.read<MusicSource>();
+                  if (source is JioSaavnSource) source.setQuality(value);
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: '320kbps', child: Text('320 kbps • Best')),
+                  PopupMenuItem(value: '160kbps', child: Text('160 kbps')),
+                  PopupMenuItem(value: '96kbps', child: Text('96 kbps')),
+                  PopupMenuItem(value: '48kbps', child: Text('48 kbps • Data saver')),
+                ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white10,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.graphic_eq, size: 16),
+                    const SizedBox(width: 6),
+                    Text(_quality, style: const TextStyle(fontSize: 12)),
+                    const Icon(Icons.arrow_drop_down, size: 18),
+                  ]),
+                ),
+              ),
+            ],
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
