@@ -2,83 +2,136 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
-import '../services/library_service.dart';
-import 'dialogs.dart';
+import '../services/player_service.dart';
+import 'common.dart';
+import 'sheets.dart';
 import 'theme.dart';
 
-class Art extends StatelessWidget {
-  final String url;
-  final double size;
-  final double radius;
-  const Art(this.url, {super.key, this.size = 48, this.radius = 6});
-
-  @override
-  Widget build(BuildContext context) {
-    final placeholder = Container(
-      width: size,
-      height: size,
-      color: kSurface,
-      child: Icon(Icons.music_note, color: Colors.white38, size: size * 0.5),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: url.isEmpty
-          ? placeholder
-          : Image.network(
-              url,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => placeholder,
-            ),
-    );
-  }
-}
+export 'common.dart';
 
 class TrackTile extends StatelessWidget {
   final Track track;
   final VoidCallback onTap;
-  const TrackTile({
-    super.key,
-    required this.track,
-    required this.onTap,
-  });
+  const TrackTile({super.key, required this.track, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final lib = context.watch<LibraryService>();
-    final liked = lib.isLiked(track);
+    final playing =
+        context.select<PlayerService, bool>((p) => p.current?.id == track.id);
     return ListTile(
       onTap: onTap,
+      onLongPress: () => showTrackSheet(context, track),
       leading: Art(track.imageUrl),
-      title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(track.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: playing ? kGreen : null)),
       subtitle: Text(track.artist,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: Colors.white60)),
-      trailing: PopupMenuButton<String>(
+      trailing: IconButton(
         icon: const Icon(Icons.more_vert, color: Colors.white60),
-        onSelected: (v) async {
-          if (v == 'like') {
-            final nowLiked = lib.toggleLike(track);
-            await showMessage(
-              context,
-              nowLiked ? 'Liked' : 'Removed',
-              nowLiked
-                  ? '"${track.title}" added to Liked Songs.'
-                  : '"${track.title}" removed from Liked Songs.',
-            );
-          } else if (v == 'playlist') {
-            await showAddToPlaylistDialog(context, track);
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-              value: 'like', child: Text(liked ? 'Unlike' : 'Like')),
-          const PopupMenuItem(
-              value: 'playlist', child: Text('Add to playlist')),
-        ],
+        onPressed: () => showTrackSheet(context, track),
       ),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String text;
+  const SectionTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+        child: Text(text,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+      );
+}
+
+class ShelfList extends StatelessWidget {
+  final List<Track> tracks;
+  const ShelfList(this.tracks, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 204,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: tracks.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, i) {
+          final t = tracks[i];
+          return GestureDetector(
+            onTap: () => context.read<PlayerService>().playQueue(tracks, i),
+            onLongPress: () => showTrackSheet(context, t),
+            child: SizedBox(
+              width: 140,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Art(t.imageUrl, size: 140, radius: 8),
+                  const SizedBox(height: 8),
+                  Text(t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                  Text(t.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, color: Colors.white60)),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class TrackShelf extends StatefulWidget {
+  final String title;
+  final Future<List<Track>> Function() loader;
+  const TrackShelf({super.key, required this.title, required this.loader});
+
+  @override
+  State<TrackShelf> createState() => _TrackShelfState();
+}
+
+class _TrackShelfState extends State<TrackShelf> {
+  late final Future<List<Track>> _f = widget.loader();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Track>>(
+      future: _f,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionTitle(widget.title),
+              const SizedBox(
+                  height: 204,
+                  child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+            ],
+          );
+        }
+        if (snap.hasError || (snap.data ?? []).isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [SectionTitle(widget.title), ShelfList(snap.data!)],
+        );
+      },
     );
   }
 }

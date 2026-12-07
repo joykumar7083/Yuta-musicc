@@ -1,7 +1,7 @@
 name: yuta_music
 description: YUTA Music - personal music streaming app.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -10,7 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.0
-  just_audio: ^0.9.40
+  just_audio: '>=0.9.40 <0.11.0'
+  just_audio_background: ^0.0.1-beta.13
   provider: ^6.1.2
   shared_preferences: ^2.2.3
 

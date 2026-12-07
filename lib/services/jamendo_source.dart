@@ -54,4 +54,8 @@ class JamendoSource implements MusicSource {
   @override
   Future<List<Track>> search(String query) =>
       _get({'search': query, 'order': 'relevance'});
+
+  @override
+  Future<List<Track>> byTag(String tag) =>
+      _get({'tags': tag, 'order': 'popularity_week'});
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 
 import 'services/jamendo_source.dart';
@@ -8,8 +9,13 @@ import 'services/player_service.dart';
 import 'ui/splash_screen.dart';
 import 'ui/theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.yuta.music.channel.audio',
+    androidNotificationChannelName: 'YUTA Music playback',
+    androidNotificationOngoing: true,
+  );
   runApp(const YutaApp());
 }
 
@@ -28,6 +34,8 @@ class YutaApp extends StatelessWidget {
         title: 'YUTA Music',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        scrollBehavior: const MaterialScrollBehavior()
+            .copyWith(physics: const BouncingScrollPhysics()),
         home: const SplashScreen(),
       ),
     );

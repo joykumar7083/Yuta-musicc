@@ -15,6 +15,9 @@ class LibraryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final lib = context.watch<LibraryService>();
     return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 16),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
@@ -23,7 +26,7 @@ class LibraryTab extends StatelessWidget {
               const Expanded(
                 child: Text('Your Library',
                     style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                        TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
               ),
               IconButton(
                 icon: const Icon(Icons.add),
@@ -34,8 +37,8 @@ class LibraryTab extends StatelessWidget {
         ),
         ListTile(
           leading: Container(
-            width: 48,
-            height: 48,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
               gradient: const LinearGradient(
@@ -44,7 +47,7 @@ class LibraryTab extends StatelessWidget {
             child: const Icon(Icons.favorite, color: Colors.white),
           ),
           title: const Text('Liked Songs'),
-          subtitle: Text('${lib.liked.length} songs'),
+          subtitle: Text('Playlist \u2022 ${lib.liked.length} songs'),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -55,13 +58,13 @@ class LibraryTab extends StatelessWidget {
         for (final name in lib.playlists.keys)
           ListTile(
             leading: Container(
-              width: 48,
-              height: 48,
+              width: 52,
+              height: 52,
               color: kSurface,
               child: const Icon(Icons.queue_music, color: Colors.white54),
             ),
             title: Text(name),
-            subtitle: Text('${lib.playlists[name]!.length} songs'),
+            subtitle: Text('Playlist \u2022 ${lib.playlists[name]!.length} songs'),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -102,7 +105,7 @@ class TrackListScreen extends StatelessWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Delete playlist?'),
-                    content: Text('"$title" will be removed.'),
+                    content: Text('\"$title\" will be removed.'),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(ctx, false),
@@ -129,18 +132,36 @@ class TrackListScreen extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      final p = context.read<PlayerService>();
-                      if (!p.shuffle) p.toggleShuffle();
-                      p.playQueue(tracks, 0);
-                    },
-                    icon: const Icon(Icons.shuffle),
-                    label: const Text('Shuffle play'),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            final p = context.read<PlayerService>();
+                            p.playQueue(tracks, 0);
+                          },
+                          icon: const Icon(Icons.play_arrow),
+                          label: const Text('Play'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final p = context.read<PlayerService>();
+                            await p.playQueue(tracks, 0);
+                            if (!p.shuffle) await p.toggleShuffle();
+                          },
+                          icon: const Icon(Icons.shuffle),
+                          label: const Text('Shuffle'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(
                   child: ListView.builder(
+                    physics: const BouncingScrollPhysics(),
                     itemCount: tracks.length,
                     itemBuilder: (_, i) => TrackTile(
                       track: tracks[i],

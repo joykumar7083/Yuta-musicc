@@ -12,17 +12,16 @@ ThemeData buildTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: kBg,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
     ),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
     dialogTheme: DialogThemeData(
       backgroundColor: kSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: Color(0xFF181818),
-      selectedItemColor: Colors.white,
-      unselectedItemColor: Colors.white54,
-      type: BottomNavigationBarType.fixed,
     ),
   );
 }

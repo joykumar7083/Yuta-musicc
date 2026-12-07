@@ -5,4 +5,5 @@ import '../models/track.dart';
 abstract class MusicSource {
   Future<List<Track>> trending();
   Future<List<Track>> search(String query);
+  Future<List<Track>> byTag(String tag);
 }
