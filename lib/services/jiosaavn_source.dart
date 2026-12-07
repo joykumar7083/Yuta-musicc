@@ -13,8 +13,8 @@ class JioSaavnSource implements MusicSource {
   JioSaavnSource({http.Client? client}) : _client = client ?? http.Client();
 
   String _cleanUrl(String value) => value
-      .replaceAll('\\u0004', '')
-      .replaceAll(RegExp(r'[\\x00-\\x1F\\x7F]'), '')
+      .replaceAll('\u0004', '')
+      .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
       .trim();
 
   Future<dynamic> _get(String path, [Map<String, String>? params]) async {
