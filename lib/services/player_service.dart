@@ -69,13 +69,13 @@ class PlayerService extends ChangeNotifier {
       return 'The audio URL returned by the API is invalid.';
     }
     final clean = raw.replaceFirst('Exception: ', '');
-    return clean.substring(0, clean.length.clamp(0, 180));
+    return clean.substring(0, clean.length.clamp(0, 180).toInt());
   }
 
   AudioSource _src(Track t) {
     final raw = t.audioUrl
-        .replaceAll('\\u0004', '')
-        .replaceAll(RegExp(r'[\\x00-\\x1F\\x7F]'), '')
+        .replaceAll('\u0004', '')
+        .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
         .trim();
     final parsed = Uri.parse(raw);
     final uri = parsed.hasScheme ? parsed : Uri.file(raw);
