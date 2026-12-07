@@ -12,6 +12,11 @@ class JioSaavnSource implements MusicSource {
 
   JioSaavnSource({http.Client? client}) : _client = client ?? http.Client();
 
+  String _cleanUrl(String value) => value
+      .replaceAll('\\u0004', '')
+      .replaceAll(RegExp(r'[\\x00-\\x1F\\x7F]'), '')
+      .trim();
+
   Future<dynamic> _get(String path, [Map<String, String>? params]) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: params);
     final response = await _client
@@ -90,7 +95,11 @@ class JioSaavnSource implements MusicSource {
   }
 
   String _url(dynamic value, {bool audio = false}) {
-    if (value is String) return value;
+    if (value is String) {
+      final cleaned = _cleanUrl(value);
+      return cleaned.startsWith('https://') || cleaned.startsWith('http://')
+          ? cleaned : '';
+    }
     if (value is List) {
       final entries = value.whereType<Map>().toList();
       if (entries.isEmpty) {
@@ -113,7 +122,10 @@ class JioSaavnSource implements MusicSource {
           : ['url', 'link', 'src'];
       for (final key in keys) {
         final candidate = value[key];
-        if (candidate is String && candidate.startsWith('http')) return candidate;
+        if (candidate is String) {
+          final cleaned = _cleanUrl(candidate);
+          if (cleaned.startsWith('https://') || cleaned.startsWith('http://')) return cleaned;
+        }
       }
     }
     return '';
