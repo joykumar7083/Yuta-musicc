@@ -17,14 +17,21 @@ class Track {
     required this.duration,
   });
 
+  Track copyWith({String? id, String? title, String? artist, String? album,
+      String? imageUrl, String? audioUrl, int? duration}) => Track(
+    id: id ?? this.id, title: title ?? this.title, artist: artist ?? this.artist,
+    album: album ?? this.album, imageUrl: imageUrl ?? this.imageUrl,
+    audioUrl: audioUrl ?? this.audioUrl, duration: duration ?? this.duration,
+  );
+
   factory Track.fromJson(Map<String, dynamic> j) => Track(
-        id: j['id'].toString(),
-        title: (j['title'] ?? '') as String,
-        artist: (j['artist'] ?? '') as String,
-        album: (j['album'] ?? '') as String,
-        imageUrl: (j['imageUrl'] ?? '') as String,
-        audioUrl: (j['audioUrl'] ?? '') as String,
-        duration: ((j['duration'] ?? 0) as num).toInt(),
+        id: (j['id'] ?? '').toString(),
+        title: (j['title'] ?? '').toString(),
+        artist: (j['artist'] ?? '').toString(),
+        album: (j['album'] ?? '').toString(),
+        imageUrl: (j['imageUrl'] ?? '').toString(),
+        audioUrl: (j['audioUrl'] ?? '').toString(),
+        duration: j['duration'] is num ? (j['duration'] as num).toInt() : int.tryParse((j['duration'] ?? '0').toString()) ?? 0,
       );
 
   Map<String, dynamic> toJson() => {
