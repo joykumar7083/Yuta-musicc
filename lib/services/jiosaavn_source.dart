@@ -9,6 +9,8 @@ import 'music_source.dart';
 class JioSaavnSource implements MusicSource {
   static const String baseUrl = 'https://yuta-music-api.vercel.app';
   final http.Client _client;
+  String preferredQuality = '320kbps';
+  void setQuality(String quality) { preferredQuality = quality; }
 
   JioSaavnSource({http.Client? client}) : _client = client ?? http.Client();
 
@@ -140,7 +142,18 @@ class JioSaavnSource implements MusicSource {
   String _audio(Map<String, dynamic> j) {
     for (final key in ['downloadUrl', 'download_url', 'audioUrl', 'audio_url',
       'media_url', 'mediaUrl', 'streamUrl', 'stream_url', 'audio']) {
-      final found = _url(j[key], audio: true);
+      final value = j[key];
+      if (value is List) {
+        for (final entry in value.whereType<Map>()) {
+          final quality = _text(entry['quality'] ?? entry['bitrate'] ?? entry['label'])
+              .toLowerCase().replaceAll(' ', '');
+          if (quality == preferredQuality.toLowerCase()) {
+            final selected = _url(entry, audio: true);
+            if (selected.isNotEmpty) return selected;
+          }
+        }
+      }
+      final found = _url(value, audio: true);
       if (found.isNotEmpty) return found;
     }
     return '';
