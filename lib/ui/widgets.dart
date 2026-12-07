@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/track.dart';
 import '../services/download_service.dart';
 import '../services/player_service.dart';
+import 'animations.dart';
 import 'common.dart';
 import 'sheets.dart';
 import 'theme.dart';
@@ -19,6 +20,7 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final playing =
         context.select<PlayerService, bool>((p) => p.current?.id == track.id);
+    final isPlaying = context.select<PlayerService, bool>((p) => p.playing);
     final downloads = context.watch<DownloadService>();
     final task = downloads.tasks[track.id];
     final offline = downloads.isDownloaded(track);
@@ -38,6 +40,11 @@ class TrackTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (playing)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: EqualizerBars(active: isPlaying, size: 16),
+            ),
           if (offline)
             const Icon(Icons.download_done, color: Color(0xFF1DB954), size: 21)
           else if (localFile)
@@ -89,7 +96,7 @@ class ShelfList extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
           final t = tracks[i];
-          return GestureDetector(
+          return PressScale(
             onTap: () => context.read<PlayerService>().playQueue(tracks, i),
             onLongPress: () => showTrackSheet(context, t),
             child: SizedBox(
@@ -141,9 +148,7 @@ class _TrackShelfState extends State<TrackShelf> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SectionTitle(widget.title),
-              const SizedBox(
-                  height: 204,
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+              const SkeletonShelf(),
             ],
           );
         }

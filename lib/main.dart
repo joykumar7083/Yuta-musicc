@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 
@@ -15,8 +16,17 @@ Future<void> main() async {
   await JustAudioBackground.init(
     androidNotificationChannelId: 'com.yuta.music.channel.audio',
     androidNotificationChannelName: 'YUTA Music playback',
+    androidNotificationChannelDescription:
+        'Playback controls for YUTA Music',
     androidNotificationOngoing: true,
+    // Monochrome YUTA logo + brand colour in the notification / lock screen.
+    androidNotificationIcon: 'drawable/ic_notification',
+    notificationColor: kGreen,
   );
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+  ));
   runApp(const YutaApp());
 }
 

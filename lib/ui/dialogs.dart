@@ -3,22 +3,33 @@ import 'package:provider/provider.dart';
 
 import '../models/track.dart';
 import '../services/library_service.dart';
+import 'toast.dart';
 
-/// Popup dialog used everywhere instead of toasts/snackbars.
-Future<void> showMessage(BuildContext context, String title, String message) {
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
+ToastType _guessType(String title) {
+  final t = title.toLowerCase();
+  if (t.contains('error') || t.contains('could not') || t.contains('fail')) {
+    return ToastType.error;
+  }
+  if (t.contains('liked')) return ToastType.like;
+  if (t.contains('added') ||
+      t.contains('created') ||
+      t.contains('saved') ||
+      t.contains('download')) {
+    return ToastType.success;
+  }
+  return ToastType.info;
+}
+
+/// Premium toast used everywhere instead of blocking popups.
+/// Keeps the old (context, title, message) signature so every caller works.
+Future<void> showMessage(
+  BuildContext context,
+  String title,
+  String message, {
+  ToastType? type,
+}) {
+  showToast(context, message, title: title, type: type ?? _guessType(title));
+  return Future<void>.value();
 }
 
 Future<void> showCreatePlaylistDialog(BuildContext context) async {

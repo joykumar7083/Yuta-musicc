@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'main_shell.dart';
 import 'theme.dart';
+import 'yuta_logo.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -11,18 +12,21 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1400))
+      vsync: this, duration: const Duration(milliseconds: 1600))
     ..forward();
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1800))
+    ..repeat(reverse: true);
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2400), () {
+    Future.delayed(const Duration(milliseconds: 2600), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 500),
+        transitionDuration: const Duration(milliseconds: 600),
         pageBuilder: (_, __, ___) => const MainShell(),
         transitionsBuilder: (_, a, __, child) =>
             FadeTransition(opacity: a, child: child),
@@ -33,14 +37,25 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _c.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
-    final scale = Tween<double>(begin: 0.7, end: 1).animate(
-        CurvedAnimation(parent: _c, curve: Curves.easeOutBack));
+    final markFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.0, 0.35, curve: Curves.easeOut));
+    final markScale = Tween<double>(begin: 0.4, end: 1).animate(CurvedAnimation(
+        parent: _c, curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack)));
+    final textFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.45, 0.85, curve: Curves.easeOut));
+    final textSlide = Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
+        .animate(CurvedAnimation(
+            parent: _c,
+            curve: const Interval(0.45, 0.9, curve: Curves.easeOutCubic)));
+    final tagFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.7, 1.0, curve: Curves.easeOut));
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -51,32 +66,54 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         ),
         child: Center(
-          child: FadeTransition(
-            opacity: fade,
-            child: ScaleTransition(
-              scale: scale,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: const BoxDecoration(
-                        color: kGreen, shape: BoxShape.circle),
-                    child: const Icon(Icons.graphic_eq,
-                        size: 56, color: Colors.black),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FadeTransition(
+                opacity: markFade,
+                child: ScaleTransition(
+                  scale: markScale,
+                  child: AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (_, child) => Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(31.2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: kGreen
+                                .withAlpha((50 + 70 * _pulse.value).round()),
+                            blurRadius: 36 + 30 * _pulse.value,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: child,
+                    ),
+                    child: const YutaMark(size: 104, glow: false),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'YUTA Music',
-                    style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5),
-                  ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 30),
+              FadeTransition(
+                opacity: textFade,
+                child: SlideTransition(
+                  position: textSlide,
+                  child: const YutaWordmark(fontSize: 26),
+                ),
+              ),
+              const SizedBox(height: 10),
+              FadeTransition(
+                opacity: tagFade,
+                child: const Text(
+                  'Feel every beat',
+                  style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: 13,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
