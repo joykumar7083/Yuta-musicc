@@ -94,7 +94,7 @@ class DownloadService extends ChangeNotifier {
       downloaded.any((t) => t.id == track.id && File(t.audioUrl).existsSync());
 
   Future<void> download(Track track) async {
-    if (isDownloaded(track)) return;
+    if (isDownloaded(track) || _tokens.containsKey(track.id)) return;
     final raw = track.audioUrl
         .replaceAll('\u0004', '')
         .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
