@@ -20,7 +20,7 @@ class DownloadTask {
   int total = 0;
   int secondsRemaining = 0;
   String? error;
-  double get progress => total > 0 ? (received / total).clamp(0.0, 1.0) : 0;
+  double get progress => total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : 0.0;
   String get receivedLabel => _size(received);
   String get totalLabel => total > 0 ? _size(total) : 'Calculating…';
   String get etaLabel {
@@ -29,12 +29,12 @@ class DownloadTask {
     if (state == DownloadState.cancelled) return 'Cancelled';
     if (secondsRemaining <= 0) return 'Calculating time…';
     final d = Duration(seconds: secondsRemaining);
-    if (d.inMinutes > 0) return '\${d.inMinutes}m \${d.inSeconds % 60}s left';
-    return '\${d.inSeconds}s left';
+    if (d.inMinutes > 0) return '${d.inMinutes}m ${d.inSeconds % 60}s left';
+    return '${d.inSeconds}s left';
   }
   static String _size(int bytes) => bytes < 1024 * 1024
-      ? '\${(bytes / 1024).toStringAsFixed(0)} KB'
-      : '\${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      ? '${(bytes / 1024).toStringAsFixed(0)} KB'
+      : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
 class DownloadService extends ChangeNotifier {
@@ -52,7 +52,7 @@ class DownloadService extends ChangeNotifier {
 
   Future<Directory> get _folder async {
     final root = await getApplicationDocumentsDirectory();
-    final dir = Directory('\${root.path}/YUTA Music/Downloads');
+    final dir = Directory('${root.path}/YUTA Music/Downloads');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
@@ -118,7 +118,7 @@ class DownloadService extends ChangeNotifier {
     try {
       final dir = await _folder;
       final safeId = track.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final file = File('\${dir.path}/$safeId.mp3');
+      final file = File('${dir.path}/$safeId.audio');
       await _dio.download(
         raw,
         file.path,
@@ -188,7 +188,7 @@ class DownloadService extends ChangeNotifier {
     for (final item in result.files) {
       final path = item.path;
       if (path == null || path.isEmpty) continue;
-      final id = 'local_\${path.hashCode}';
+      final id = 'local_${path.hashCode}';
       localSongs.removeWhere((t) => t.id == id);
       localSongs.add(Track(
         id: id,
