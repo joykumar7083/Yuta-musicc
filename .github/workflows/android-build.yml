@@ -42,6 +42,9 @@ jobs:
             flutter create --platforms=android --org com.yuta.music .
           fi
 
+      - name: Remove generated placeholder test
+        run: rm -f test/widget_test.dart
+
       - name: Configure Android background audio
         run: bash scripts/setup_android.sh
 
