@@ -65,6 +65,10 @@ class JioSaavnSource implements MusicSource {
         if (nested is List) {
           return nested.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         }
+        if (nested is Map) {
+          final found = _items(nested);
+          if (found.isNotEmpty) return found;
+        }
       }
       if (data.containsKey('id') || data.containsKey('songId')) {
         return [Map<String, dynamic>.from(data)];
@@ -171,6 +175,11 @@ class JioSaavnSource implements MusicSource {
   @override
   Future<List<Track>> search(String query) => searchSongs(query);
 
+  Future<Map<String, dynamic>> searchAll(String query) async {
+    final result = _unwrap(await _get('/api/search', {'query': query, 'page': '0', 'limit': '20'}));
+    return result is Map ? Map<String, dynamic>.from(result) : {'results': result};
+  }
+
   Future<List<Track>> searchSongs(String query) =>
       _search('/api/search/songs', query);
 
@@ -205,6 +214,8 @@ class JioSaavnSource implements MusicSource {
   Future<List<Track>> suggestions(String id) async =>
       _items(await _get('/api/songs/$id/suggestions'))
           .map(_track).where((t) => t.audioUrl.isNotEmpty).toList();
+
+  void close() => _client.close();
 
   @override
   Future<List<Track>> trending() => searchSongs('trending');
