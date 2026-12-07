@@ -44,7 +44,7 @@ class PlayerService extends ChangeNotifier {
     _player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace st) {
       loading = false;
       notifyListeners();
-      onError?.call('Playback problem. Check your internet and try again.');
+      onError?.call('Audio stream failed: ${_friendlyError(e)}');
     });
   }
 
@@ -56,20 +56,44 @@ class PlayerService extends ChangeNotifier {
   Stream<Duration> get positionStream => _player.positionStream;
   Stream<Duration?> get durationStream => _player.durationStream;
 
-  AudioSource _src(Track t) => AudioSource.uri(
-        Uri.parse(t.audioUrl),
-        tag: MediaItem(
-          id: t.id,
-          title: t.title,
-          artist: t.artist,
-          album: t.album,
-          artUri: t.imageUrl.isEmpty ? null : Uri.parse(t.imageUrl),
-          duration: t.duration > 0 ? Duration(seconds: t.duration) : null,
-        ),
-      );
+  String _friendlyError(Object error) {
+    final raw = error.toString();
+    if (raw.contains('SocketException') || raw.contains('Failed host lookup')) {
+      return 'Internet/server connection failed. Check your connection.';
+    }
+    if (raw.contains('403') || raw.contains('401')) {
+      return 'Audio link expired or access was denied. Search the song again.';
+    }
+    if (raw.contains('404')) return 'Audio file was not found by the music server.';
+    if (raw.contains('FormatException') || raw.contains('Invalid argument')) {
+      return 'The audio URL returned by the API is invalid.';
+    }
+    final clean = raw.replaceFirst('Exception: ', '');
+    return clean.substring(0, clean.length.clamp(0, 180));
+  }
+
+  AudioSource _src(Track t) {
+    final raw = t.audioUrl
+        .replaceAll('\\u0004', '')
+        .replaceAll(RegExp(r'[\\x00-\\x1F\\x7F]'), '')
+        .trim();
+    final parsed = Uri.parse(raw);
+    final uri = parsed.hasScheme ? parsed : Uri.file(raw);
+    return AudioSource.uri(
+      uri,
+      tag: MediaItem(
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        album: t.album,
+        artUri: t.imageUrl.isEmpty ? null : Uri.tryParse(t.imageUrl),
+        duration: t.duration > 0 ? Duration(seconds: t.duration) : null,
+      ),
+    );
+  }
 
   Future<void> playQueue(List<Track> tracks, int start) async {
-    if (tracks.isEmpty) return;
+    if (tracks.isEmpty || start < 0 || start >= tracks.length) return;
     queue = List.of(tracks);
     index = start;
     _source = ConcatenatingAudioSource(children: queue.map(_src).toList());
@@ -80,11 +104,11 @@ class PlayerService extends ChangeNotifier {
           initialIndex: start, initialPosition: Duration.zero);
       loading = false;
       notifyListeners();
-      _player.play();
+      await _player.play();
     } catch (e) {
       loading = false;
       notifyListeners();
-      onError?.call('Could not play this song. Check your internet.');
+      onError?.call('Could not start playback: ${_friendlyError(e)}');
     }
   }
 
