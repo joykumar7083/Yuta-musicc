@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 
-import 'services/jamendo_source.dart';
+import 'services/jiosaavn_source.dart';
 import 'services/library_service.dart';
 import 'services/music_source.dart';
 import 'services/player_service.dart';
@@ -26,7 +26,7 @@ class YutaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<MusicSource>(create: (_) => JamendoSource()),
+        Provider<MusicSource>(create: (_) => JioSaavnSource()),
         ChangeNotifierProvider(create: (_) => PlayerService()),
         ChangeNotifierProvider(create: (_) => LibraryService()..load()),
       ],
