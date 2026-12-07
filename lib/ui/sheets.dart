@@ -137,7 +137,7 @@ Future<void> showTrackSheet(BuildContext context, Track t) {
         ),
         item(Icons.playlist_add, 'Add to playlist',
             () => showAddToPlaylistDialog(context, t)),
-        if (!t.audioUrl.startsWith('/') &&
+        if (t.audioUrl.startsWith('http') &&
             !context.read<DownloadService>().isDownloaded(t))
           item(Icons.download_for_offline, 'Download for offline',
               () => context.read<DownloadService>().download(t)),
