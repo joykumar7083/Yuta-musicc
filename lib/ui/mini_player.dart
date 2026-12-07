@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../services/player_service.dart';
 import 'common.dart';
 import 'player_screen.dart';
-import 'theme.dart';
 
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
