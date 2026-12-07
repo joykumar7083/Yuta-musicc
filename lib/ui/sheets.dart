@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/download_service.dart';
 import '../services/library_service.dart';
 import '../services/player_service.dart';
 import 'common.dart';
@@ -136,6 +137,10 @@ Future<void> showTrackSheet(BuildContext context, Track t) {
         ),
         item(Icons.playlist_add, 'Add to playlist',
             () => showAddToPlaylistDialog(context, t)),
+        if (!t.audioUrl.startsWith('/') &&
+            !context.read<DownloadService>().isDownloaded(t))
+          item(Icons.download_for_offline, 'Download for offline',
+              () => context.read<DownloadService>().download(t)),
         item(Icons.queue_play_next, 'Play next', () async {
           await p.playNext(t);
           if (context.mounted) {
