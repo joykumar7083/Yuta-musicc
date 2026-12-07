@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 
+import 'services/download_service.dart';
 import 'services/jiosaavn_source.dart';
 import 'services/library_service.dart';
 import 'services/music_source.dart';
@@ -29,6 +30,7 @@ class YutaApp extends StatelessWidget {
         Provider<MusicSource>(create: (_) => JioSaavnSource()),
         ChangeNotifierProvider(create: (_) => PlayerService()),
         ChangeNotifierProvider(create: (_) => LibraryService()..load()),
+        ChangeNotifierProvider(create: (_) => DownloadService()..load()),
       ],
       child: MaterialApp(
         title: 'YUTA Music',
