@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -76,7 +77,12 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   @override
-  Future<void> play() async { await _player.play(); _publish(); }
+  Future<void> play() async {
+    unawaited(_player.play().catchError((Object e) {
+      customEvent.add({'type': 'error', 'message': e.toString()});
+    }));
+    _publish();
+  }
   @override
   Future<void> pause() async { await _player.pause(); _publish(); }
   @override
