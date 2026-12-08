@@ -95,7 +95,15 @@ class DownloadService extends ChangeNotifier {
 
   Future<void> download(Track track) async {
     if (isDownloaded(track) || _tokens.containsKey(track.id)) return;
-    final raw = track.audioUrl
+    if (!track.downloadable) {
+      final task = DownloadTask(track)
+        ..state = DownloadState.failed
+        ..error = 'এই গানটির Provider Download অনুমতি দেয়নি।';
+      tasks[track.id] = task;
+      notifyListeners();
+      return;
+    }
+    final raw = (track.downloadUrl.isNotEmpty ? track.downloadUrl : track.audioUrl)
         .replaceAll('\u0004', '')
         .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
         .trim();
@@ -104,7 +112,7 @@ class DownloadService extends ChangeNotifier {
         (uri.scheme != 'https' && uri.scheme != 'http')) {
       final task = DownloadTask(track)
         ..state = DownloadState.failed
-        ..error = 'Valid audio stream URL পাওয়া যায়নি।';
+        ..error = 'Valid authorized download URL পাওয়া যায়নি।';
       tasks[track.id] = task;
       notifyListeners();
       return;
