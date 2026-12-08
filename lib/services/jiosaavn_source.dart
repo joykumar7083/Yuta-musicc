@@ -2,12 +2,19 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/collection.dart';
 import '../models/track.dart';
 import 'music_source.dart';
 
-/// Client for the user's YUTA Music JioSaavn API deployment.
+/// Client for the YUTA Music API.
 class JioSaavnSource implements MusicSource {
-  static const String baseUrl = 'https://yuta-music-api.vercel.app';
+  // The server address is not kept as readable text inside the app.
+  static const List<int> _k = [
+    50, 46, 46, 42, 41, 96, 117, 117, 35, 47, 46, 59, 119, 55, 47, 41, 51, 57,
+    119, 59, 42, 51, 116, 44, 63, 40, 57, 63, 54, 116, 59, 42, 42,
+  ];
+  static String get baseUrl => String.fromCharCodes(_k.map((e) => e ^ 0x5A));
+
   final http.Client _client;
   String preferredQuality = '320kbps';
   void setQuality(String quality) { preferredQuality = quality; }
@@ -176,10 +183,14 @@ class JioSaavnSource implements MusicSource {
 
   Track _track(Map<String, dynamic> j) {
     final album = j['album'];
+    var artist = _artist(j);
+    if (artist.isEmpty && j['artists'] is Map) {
+      artist = _text((j['artists'] as Map)['primary']);
+    }
     return Track(
       id: _text(j['id'] ?? j['songId'] ?? j['song_id']),
       title: _text(j['name'] ?? j['title'] ?? j['song']),
-      artist: _artist(j),
+      artist: artist,
       album: album is Map
           ? _text(album['name'] ?? album['title'])
           : _text(album ?? j['albumName']),
@@ -239,6 +250,73 @@ class JioSaavnSource implements MusicSource {
   Future<List<Track>> suggestions(String id) async =>
       _items(await _get('/api/songs/$id/suggestions'))
           .map(_track).where((t) => t.audioUrl.isNotEmpty).toList();
+
+  // ---- Albums & artists (pages) -------------------------------------------
+
+  CollectionRef _ref(Map<String, dynamic> j) {
+    var sub = _artist(j);
+    if (sub.isEmpty && j['artists'] is Map) {
+      sub = _text((j['artists'] as Map)['primary']);
+    }
+    if (sub.isEmpty) sub = _text(j['year']);
+    return CollectionRef(
+      id: _text(j['id']),
+      title: _text(j['name'] ?? j['title']),
+      subtitle: sub,
+      imageUrl: _image(j),
+    );
+  }
+
+  List<CollectionRef> _refs(dynamic value) => _items(value)
+      .map(_ref)
+      .where((r) => r.id.isNotEmpty && r.title.isNotEmpty)
+      .toList();
+
+  List<Track> _playable(dynamic value, String fallbackImage) => _items(value)
+      .map(_track)
+      .where((t) => t.id.isNotEmpty && t.audioUrl.isNotEmpty)
+      .map((t) => t.imageUrl.isEmpty && fallbackImage.isNotEmpty
+          ? t.copyWith(imageUrl: fallbackImage)
+          : t)
+      .toList();
+
+  Future<List<CollectionRef>> albumRefs(String query) async =>
+      _refs(await searchAlbums(query));
+
+  Future<List<CollectionRef>> artistRefs(String query) async =>
+      _refs(await searchArtists(query));
+
+  Future<CollectionPage> albumPage(String id) async {
+    final m = await album(id: id);
+    final image = _image(m);
+    var sub = _artist(m);
+    if (sub.isEmpty && m['artists'] is Map) {
+      sub = _text((m['artists'] as Map)['primary']);
+    }
+    final year = _text(m['year']);
+    return CollectionPage(
+      id: id,
+      title: _text(m['name'] ?? m['title']),
+      subtitle: [if (sub.isNotEmpty) sub, if (year.isNotEmpty) year].join(' \u2022 '),
+      imageUrl: image,
+      tracks: _playable(m['songs'], image),
+    );
+  }
+
+  Future<CollectionPage> artistPage(String id) async {
+    final m = await artist(id: id);
+    final image = _image(m);
+    final followers = _text(m['followerCount'] ?? m['fanCount']);
+    return CollectionPage(
+      id: id,
+      title: _text(m['name'] ?? m['title']),
+      subtitle: followers.isEmpty ? 'Artist' : 'Artist \u2022 $followers followers',
+      imageUrl: image,
+      tracks: _playable(m['topSongs'] ?? m['songs'], image),
+      albums: _refs(m['topAlbums'] ?? m['albums']),
+      similar: _refs(m['similarArtists']),
+    );
+  }
 
   void close() => _client.close();
 
