@@ -1,231 +1,122 @@
 import 'dart:async';
-
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
-
 import '../models/track.dart';
 
+/// App-facing controller. The AudioService handler owns the real player.
 class PlayerService extends ChangeNotifier {
-  final AudioPlayer _player = AudioPlayer();
-  ConcatenatingAudioSource? _source;
-
+  final AudioHandler _handler;
+  final List<StreamSubscription<dynamic>> _subs = [];
   List<Track> queue = [];
   int index = -1;
   bool loading = false;
+  bool _playing = false, _shuffle = false;
+  LoopMode _loop = LoopMode.off;
   double speed = 1.0;
-
   DateTime? sleepEndsAt;
   bool sleepAtEndOfTrack = false;
   int _sleepTrackIndex = -1;
   Timer? _sleepTimer;
-
   void Function(String message)? onError;
   void Function(Track track)? onTrackStart;
 
-  PlayerService() {
-    _player.currentIndexStream.listen((i) {
-      if (i == null) return;
-      if (sleepAtEndOfTrack && i != _sleepTrackIndex) {
-        _player.pause();
-        _clearSleep();
+  PlayerService(this._handler) {
+    _subs.add(_handler.playbackState.listen((s) {
+      loading = s.processingState == AudioProcessingState.loading ||
+          s.processingState == AudioProcessingState.buffering;
+      _playing = s.playing;
+      final i = s.queueIndex;
+      if (i != null && i >= 0 && i < queue.length && i != index) {
+        if (sleepAtEndOfTrack && i != _sleepTrackIndex) { _handler.pause(); _clearSleep(); }
+        index = i;
+        if (current != null) onTrackStart?.call(current!);
       }
-      index = i;
-      final t = current;
-      if (t != null) onTrackStart?.call(t);
+      if (s.processingState == AudioProcessingState.completed && sleepAtEndOfTrack) _clearSleep();
       notifyListeners();
-    });
-    _player.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed && sleepAtEndOfTrack) {
-        _clearSleep();
-      }
+    }));
+    _subs.add(_handler.shuffleMode.listen((m) { _shuffle = m != AudioServiceShuffleMode.none; notifyListeners(); }));
+    _subs.add(_handler.repeatMode.listen((m) {
+      _loop = m == AudioServiceRepeatMode.one ? LoopMode.one :
+          (m == AudioServiceRepeatMode.all || m == AudioServiceRepeatMode.group) ? LoopMode.all : LoopMode.off;
       notifyListeners();
-    });
-    _player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace st) {
-      loading = false;
-      notifyListeners();
-      onError?.call('Audio stream failed: ${_friendlyError(e)}');
-    });
+    }));
+    _subs.add(_handler.mediaItem.listen((m) { if (m != null && current != null) onTrackStart?.call(current!); }));
+    _subs.add(_handler.customEvent.listen((e) {
+      if (e is Map && e['type'] == 'error') onError?.call('Audio playback failed: ' + e['message'].toString());
+    }));
   }
 
-  Track? get current =>
-      (index >= 0 && index < queue.length) ? queue[index] : null;
-  bool get playing => _player.playing;
-  bool get shuffle => _player.shuffleModeEnabled;
-  LoopMode get loop => _player.loopMode;
-  Stream<Duration> get positionStream => _player.positionStream;
-  Stream<Duration?> get durationStream => _player.durationStream;
+  Track? get current => index >= 0 && index < queue.length ? queue[index] : null;
+  bool get playing => _playing;
+  bool get shuffle => _shuffle;
+  LoopMode get loop => _loop;
+  Stream<Duration> get positionStream => AudioService.position;
+  Stream<Duration?> get durationStream => _handler.mediaItem.map((m) => m?.duration).distinct();
 
-  String _friendlyError(Object error) {
-    final raw = error.toString();
-    if (raw.contains('SocketException') || raw.contains('Failed host lookup')) {
-      return 'Internet/server connection failed. Check your connection.';
-    }
-    if (raw.contains('403') || raw.contains('401')) {
-      return 'Audio link expired or access was denied. Search the song again.';
-    }
-    if (raw.contains('404')) return 'Audio file was not found by the music server.';
-    if (raw.contains('FormatException') || raw.contains('Invalid argument')) {
-      return 'The audio URL returned by the API is invalid.';
-    }
-    final clean = raw.replaceFirst('Exception: ', '');
-    return clean.substring(0, clean.length.clamp(0, 180).toInt());
+  Future<void> _action(String name, [Map<String, dynamic>? args]) async {
+    try { await _handler.customAction(name, args); }
+    catch (e) { loading = false; notifyListeners(); onError?.call('Playback command failed: ' + e.toString()); }
   }
-
-  AudioSource _src(Track t) {
-    final raw = t.audioUrl
-        .replaceAll('\u0004', '')
-        .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
-        .trim();
-    final parsed = Uri.parse(raw);
-    final uri = parsed.hasScheme ? parsed : Uri.file(raw);
-    return AudioSource.uri(
-      uri,
-      tag: MediaItem(
-        id: t.id,
-        title: t.title,
-        artist: t.artist,
-        album: t.album,
-        artUri: t.imageUrl.isEmpty ? null : Uri.tryParse(t.imageUrl),
-        duration: t.duration > 0 ? Duration(seconds: t.duration) : null,
-      ),
-    );
-  }
-
   Future<void> playQueue(List<Track> tracks, int start) async {
     if (tracks.isEmpty || start < 0 || start >= tracks.length) return;
-    queue = List.of(tracks);
-    index = start;
-    _source = ConcatenatingAudioSource(children: queue.map(_src).toList());
-    loading = true;
-    notifyListeners();
-    try {
-      await _player.setAudioSource(_source!,
-          initialIndex: start, initialPosition: Duration.zero);
-      loading = false;
-      notifyListeners();
-      await _player.play();
-    } catch (e) {
-      loading = false;
-      notifyListeners();
-      onError?.call('Could not start playback: ${_friendlyError(e)}');
-    }
+    queue = List.of(tracks); index = start; loading = true; notifyListeners();
+    await _action('loadQueue', {'tracks': queue.map((t) => t.toJson()).toList(), 'start': start});
   }
-
   Future<void> jumpTo(int i) async {
     if (i < 0 || i >= queue.length) return;
-    await _player.seek(Duration.zero, index: i);
-    _player.play();
+    index = i; await _handler.skipToQueueItem(i); await _handler.play(); notifyListeners();
   }
-
   Future<void> playNext(Track t) async {
-    if (_source == null || queue.isEmpty) {
-      await playQueue([t], 0);
-      return;
-    }
-    final at = index + 1;
-    queue.insert(at, t);
-    await _source!.insert(at, _src(t));
-    notifyListeners();
+    if (queue.isEmpty) { await playQueue([t], 0); return; }
+    queue.insert((index + 1).clamp(0, queue.length), t);
+    await _action('insertTrack', {'track': t.toJson()}); notifyListeners();
   }
-
   Future<void> addToQueue(Track t) async {
-    if (_source == null || queue.isEmpty) {
-      await playQueue([t], 0);
-      return;
-    }
-    queue.add(t);
-    await _source!.add(_src(t));
-    notifyListeners();
+    if (queue.isEmpty) { await playQueue([t], 0); return; }
+    queue.add(t); await _action('appendTrack', {'track': t.toJson()}); notifyListeners();
   }
-
   Future<void> removeFromQueue(int i) async {
-    if (_source == null || i < 0 || i >= queue.length || i == index) return;
-    queue.removeAt(i);
-    await _source!.removeAt(i);
-    notifyListeners();
+    if (i < 0 || i >= queue.length || i == index) return;
+    queue.removeAt(i); await _action('removeTrack', {'index': i}); notifyListeners();
   }
-
-  Future<void> next() => _player.seekToNext();
-  Future<void> previous() => _player.seekToPrevious();
-  Future<void> seek(Duration d) => _player.seek(d);
-
+  Future<void> next() => _handler.skipToNext();
+  Future<void> previous() => _handler.skipToPrevious();
+  Future<void> seek(Duration d) => _handler.seek(d);
   Future<void> togglePlay() async {
     if (current == null) return;
-    if (_player.playing) {
-      await _player.pause();
-    } else {
-      await _player.play();
-    }
-    notifyListeners();
+    if (_playing) { await _handler.pause(); } else { await _handler.play(); }
   }
-
-  Future<void> toggleShuffle() async {
-    final enable = !_player.shuffleModeEnabled;
-    if (enable) await _player.shuffle();
-    await _player.setShuffleModeEnabled(enable);
-    notifyListeners();
+  Future<void> toggleShuffle() => _handler.setShuffleMode(_shuffle ? AudioServiceShuffleMode.none : AudioServiceShuffleMode.all);
+  Future<void> cycleLoop() {
+    final m = _loop == LoopMode.off ? AudioServiceRepeatMode.all :
+        _loop == LoopMode.all ? AudioServiceRepeatMode.one : AudioServiceRepeatMode.none;
+    return _handler.setRepeatMode(m);
   }
-
-  Future<void> cycleLoop() async {
-    final next = switch (_player.loopMode) {
-      LoopMode.off => LoopMode.all,
-      LoopMode.all => LoopMode.one,
-      LoopMode.one => LoopMode.off,
-    };
-    await _player.setLoopMode(next);
-    notifyListeners();
-  }
-
-  Future<void> setSpeed(double s) async {
-    speed = s;
-    await _player.setSpeed(s);
-    notifyListeners();
-  }
-
+  Future<void> setSpeed(double v) async { speed = v; await _handler.setSpeed(v); notifyListeners(); }
   void setSleepTimer(Duration d) {
-    _sleepTimer?.cancel();
-    sleepAtEndOfTrack = false;
-    sleepEndsAt = DateTime.now().add(d);
-    _sleepTimer = Timer(d, () {
-      _player.pause();
-      _clearSleep();
-    });
-    notifyListeners();
+    _sleepTimer?.cancel(); sleepAtEndOfTrack = false; sleepEndsAt = DateTime.now().add(d);
+    _sleepTimer = Timer(d, () { _handler.pause(); _clearSleep(); }); notifyListeners();
   }
-
   void sleepAfterTrack() {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
-    sleepEndsAt = null;
-    sleepAtEndOfTrack = true;
-    _sleepTrackIndex = index;
-    notifyListeners();
+    _sleepTimer?.cancel(); _sleepTimer = null; sleepEndsAt = null;
+    sleepAtEndOfTrack = true; _sleepTrackIndex = index; notifyListeners();
   }
-
   void cancelSleep() => _clearSleep();
-
   void _clearSleep() {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
-    sleepEndsAt = null;
-    sleepAtEndOfTrack = false;
-    notifyListeners();
+    _sleepTimer?.cancel(); _sleepTimer = null; sleepEndsAt = null;
+    sleepAtEndOfTrack = false; notifyListeners();
   }
-
   String? get sleepLabel {
     if (sleepAtEndOfTrack) return 'End of track';
-    final end = sleepEndsAt;
-    if (end == null) return null;
-    final left = end.difference(DateTime.now());
-    if (left.isNegative) return null;
-    return '${(left.inSeconds / 60).ceil()} min';
+    final end = sleepEndsAt; if (end == null) return null;
+    final left = end.difference(DateTime.now()); if (left.isNegative) return null;
+    return ((left.inSeconds / 60).ceil()).toString() + ' min';
   }
-
   @override
   void dispose() {
     _sleepTimer?.cancel();
-    _player.dispose();
+    for (final s in _subs) { s.cancel(); }
     super.dispose();
   }
 }
