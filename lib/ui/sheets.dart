@@ -6,6 +6,7 @@ import '../models/track.dart';
 import '../services/download_service.dart';
 import '../services/library_service.dart';
 import '../services/player_service.dart';
+import 'collection_screen.dart';
 import 'common.dart';
 import 'dialogs.dart';
 
@@ -137,6 +138,9 @@ Future<void> showTrackSheet(BuildContext context, Track t) {
         ),
         item(Icons.playlist_add, 'Add to playlist',
             () => showAddToPlaylistDialog(context, t)),
+        if (t.audioUrl.startsWith('http') && t.artist.isNotEmpty)
+          item(Icons.person_outline, 'Go to artist',
+              () => openArtistByName(context, t.artist)),
         if (t.audioUrl.startsWith('http') &&
             !context.read<DownloadService>().isDownloaded(t))
           item(Icons.download_for_offline, 'Download for offline',

@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/device_music_service.dart';
 import '../services/download_service.dart';
 import '../services/library_service.dart';
 import '../services/player_service.dart';
+import 'device_songs_screen.dart';
 import 'dialogs.dart';
 import 'common.dart';
+import 'offline_screen.dart';
+import 'settings_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -16,6 +20,8 @@ class LibraryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lib = context.watch<LibraryService>();
+    final dl = context.watch<DownloadService>();
+    final dev = context.watch<DeviceMusicService>();
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding:
@@ -29,6 +35,12 @@ class LibraryTab extends StatelessWidget {
                 child: Text('Your Library',
                     style:
                         TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              ),
+              IconButton(
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
               IconButton(
                 icon: const Icon(Icons.add),
@@ -65,7 +77,7 @@ class LibraryTab extends StatelessWidget {
                 child: _LibraryAction(
                   icon: Icons.download_done,
                   title: 'Offline downloads',
-                  subtitle: '${context.watch<DownloadService>().downloaded.length} songs saved',
+                  subtitle: '${dl.downloaded.length} songs saved',
                   onTap: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const OfflineDownloadsScreen())),
                 ),
@@ -73,14 +85,25 @@ class LibraryTab extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _LibraryAction(
-                  icon: Icons.folder_open,
+                  icon: Icons.phone_android,
                   title: 'On this device',
-                  subtitle: '${context.watch<DownloadService>().localSongs.length} local songs',
+                  subtitle: dev.granted
+                      ? '${dev.songs.length + dl.localSongs.length} songs'
+                      : 'Tap to allow access',
                   onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const LocalSongsScreen())),
+                    MaterialPageRoute(builder: (_) => const DeviceSongsScreen())),
                 ),
               ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const OfflineScreen())),
+            icon: const Icon(Icons.offline_bolt_rounded),
+            label: const Text('Offline Music'),
           ),
         ),
         Padding(
@@ -241,7 +264,7 @@ class _DownloadProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('${(task.progress * 100).toStringAsFixed(0)}%  •  ${task.receivedLabel} / ${task.totalLabel}',
+            Text('${(task.progress * 100).toStringAsFixed(0)}%  \u2022  ${task.receivedLabel} / ${task.totalLabel}',
               style: const TextStyle(fontSize: 11, color: Colors.white70)),
             Text(task.etaLabel, style: const TextStyle(fontSize: 11, color: Colors.white54)),
           ]),
@@ -329,7 +352,7 @@ class TrackListScreen extends StatelessWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Delete playlist?'),
-                    content: Text('\"$title\" will be removed.'),
+                    content: Text('"$title" will be removed.'),
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(ctx, false),
