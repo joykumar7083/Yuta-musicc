@@ -19,15 +19,8 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       if (i != null && i >= 0 && i < _items.length) mediaItem.add(_items[i]);
       _publish();
     });
-    _player.shuffleModeEnabledStream.listen((v) {
-      shuffleMode.add(v ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none);
-      _publish();
-    });
-    _player.loopModeStream.listen((v) {
-      repeatMode.add(v == LoopMode.one ? AudioServiceRepeatMode.one :
-          v == LoopMode.all ? AudioServiceRepeatMode.all : AudioServiceRepeatMode.none);
-      _publish();
-    });
+    _player.shuffleModeEnabledStream.listen((_) => _publish());
+    _player.loopModeStream.listen((_) => _publish());
     _publish();
   }
 
@@ -73,6 +66,9 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
       queueIndex: _player.currentIndex,
+      shuffleMode: _player.shuffleModeEnabled ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+      repeatMode: _player.loopMode == LoopMode.one ? AudioServiceRepeatMode.one :
+          _player.loopMode == LoopMode.all ? AudioServiceRepeatMode.all : AudioServiceRepeatMode.none,
     ));
   }
 
@@ -105,7 +101,6 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final enabled = mode != AudioServiceShuffleMode.none;
     if (enabled && !_player.shuffleModeEnabled) await _player.shuffle();
     await _player.setShuffleModeEnabled(enabled);
-    shuffleMode.add(enabled ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none);
     _publish();
   }
   @override
@@ -114,8 +109,6 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         (mode == AudioServiceRepeatMode.all || mode == AudioServiceRepeatMode.group)
             ? LoopMode.all : LoopMode.off;
     await _player.setLoopMode(loop);
-    repeatMode.add(loop == LoopMode.one ? AudioServiceRepeatMode.one :
-        loop == LoopMode.all ? AudioServiceRepeatMode.all : AudioServiceRepeatMode.none);
     _publish();
   }
   @override
