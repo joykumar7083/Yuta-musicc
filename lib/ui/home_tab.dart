@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/connectivity_service.dart';
+import '../services/jiosaavn_source.dart';
 import '../services/library_service.dart';
 import '../services/music_source.dart';
 import '../services/player_service.dart';
 import 'animations.dart';
+import 'collection_screen.dart';
+import 'offline_screen.dart';
+import 'recommendations.dart';
+import 'settings_screen.dart';
 import 'widgets.dart';
 import 'yuta_logo.dart';
 
@@ -18,6 +24,8 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   late Future<List<Track>> _trending;
+  ConnectivityService? _conn;
+  bool _failed = false;
 
   static const _shelves = <String, String>{
     'Pop picks': 'pop',
@@ -32,10 +40,27 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     _trending = context.read<MusicSource>().trending();
+    final conn = context.read<ConnectivityService>();
+    _conn = conn;
+    conn.addListener(_onConn);
+  }
+
+  /// Reload the feed automatically when the internet comes back.
+  void _onConn() {
+    if (mounted && _failed && (_conn?.online ?? false)) _reload();
+  }
+
+  @override
+  void dispose() {
+    _conn?.removeListener(_onConn);
+    super.dispose();
   }
 
   void _reload() =>
       setState(() => _trending = context.read<MusicSource>().trending());
+
+  void _open(Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   String _greeting() {
     final h = DateTime.now().hour;
@@ -44,17 +69,53 @@ class _HomeTabState extends State<HomeTab> {
     return 'Good evening';
   }
 
+  Widget _header() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 4, 0),
+        child: Row(
+          children: [
+            const YutaLogo(),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Offline music',
+              icon: const Icon(Icons.offline_pin_outlined),
+              onPressed: () => _open(const OfflineScreen()),
+            ),
+            IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => _open(const SettingsScreen()),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final lib = context.watch<LibraryService>();
+    final online = context.watch<ConnectivityService>().online;
     final src = context.read<MusicSource>();
     return FutureBuilder<List<Track>>(
       future: _trending,
       builder: (context, snap) {
+        _failed = false;
         if (snap.connectionState != ConnectionState.done) {
           return const _HomeSkeleton();
         }
         if (snap.hasError) {
+          _failed = true;
+          if (!online) {
+            return Column(
+              children: [
+                _header(),
+                Expanded(
+                  child: _OfflineHome(
+                    onOpen: () => _open(const OfflineScreen()),
+                    onRetry: _reload,
+                  ),
+                ),
+              ],
+            );
+          }
           return ErrorRetry(
             message: snap.error.toString().replaceFirst('Exception: ', ''),
             onRetry: _reload,
@@ -70,15 +131,7 @@ class _HomeTabState extends State<HomeTab> {
           padding: EdgeInsets.only(
               bottom: MediaQuery.of(context).padding.bottom + 16),
           children: [
-            const FadeSlideIn(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: YutaLogo(),
-                ),
-              ),
-            ),
+            FadeSlideIn(child: _header()),
             FadeSlideIn(
               delay: const Duration(milliseconds: 90),
               child: Padding(
@@ -134,6 +187,20 @@ class _HomeTabState extends State<HomeTab> {
               const SectionTitle('Recently played'),
               ShelfList(lib.recents),
             ],
+            const SmartRecommendations(),
+            if (src is JioSaavnSource) ...[
+              RefShelfLoader(
+                key: const ValueKey('popular-artists'),
+                title: 'Popular artists',
+                circle: true,
+                loader: () => popularArtists(src),
+              ),
+              RefShelfLoader(
+                key: const ValueKey('new-albums'),
+                title: 'New albums',
+                loader: () => src.albumRefs('new hits'),
+              ),
+            ],
             const SectionTitle('Trending this week'),
             ShelfList(tracks),
             for (final e in _shelves.entries)
@@ -145,6 +212,53 @@ class _HomeTabState extends State<HomeTab> {
           ],
         );
       },
+    );
+  }
+}
+
+class _OfflineHome extends StatelessWidget {
+  final VoidCallback onOpen;
+  final VoidCallback onRetry;
+  const _OfflineHome({required this.onOpen, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const FadeSlideIn(
+              child: Icon(Icons.cloud_off_rounded,
+                  size: 64, color: Colors.white38),
+            ),
+            const SizedBox(height: 16),
+            const FadeSlideIn(
+              delay: Duration(milliseconds: 100),
+              child: Text("You're offline",
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 8),
+            const FadeSlideIn(
+              delay: Duration(milliseconds: 160),
+              child: Text(
+                'Your downloaded songs and the music on your phone still work.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white60, height: 1.4),
+              ),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: onOpen,
+              icon: const Icon(Icons.offline_bolt_rounded),
+              label: const Text('Play offline music'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
+          ],
+        ),
+      ),
     );
   }
 }
