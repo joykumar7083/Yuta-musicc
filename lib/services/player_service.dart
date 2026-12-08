@@ -69,7 +69,7 @@ class PlayerService extends ChangeNotifier {
   }
   Future<void> playNext(Track t) async {
     if (queue.isEmpty) { await playQueue([t], 0); return; }
-    queue.insert((index + 1).clamp(0, queue.length), t);
+    queue.insert((index + 1).clamp(0, queue.length).toInt(), t);
     await _action('insertTrack', {'track': t.toJson()}); notifyListeners();
   }
   Future<void> addToQueue(Track t) async {
