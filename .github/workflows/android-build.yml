@@ -77,6 +77,21 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Verify merged Android media-service manifest
+        shell: bash
+        run: |
+          MANIFEST=$(find build/app/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -type f | head -n1)
+          if [ -z "$MANIFEST" ]; then
+            echo "Merged AndroidManifest.xml not found" >&2
+            exit 1
+          fi
+          echo "Checking merged manifest: $MANIFEST"
+          grep -q 'com.ryanheise.audioservice.AudioService' "$MANIFEST"
+          grep -q 'com.ryanheise.audioservice.MediaButtonReceiver' "$MANIFEST"
+          grep -q 'FOREGROUND_SERVICE_MEDIA_PLAYBACK' "$MANIFEST"
+          grep -q 'POST_NOTIFICATIONS' "$MANIFEST"
+          echo "Merged media service, receiver and permissions verified"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
