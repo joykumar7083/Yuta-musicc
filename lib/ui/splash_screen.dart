@@ -14,7 +14,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1600))
+      vsync: this, duration: const Duration(milliseconds: 1400))
     ..forward();
   late final AnimationController _pulse = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 1800))
@@ -23,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2600), () {
+    Future.delayed(const Duration(milliseconds: 2400), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
@@ -43,18 +43,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final markFade = CurvedAnimation(
-        parent: _c, curve: const Interval(0.0, 0.35, curve: Curves.easeOut));
-    final markScale = Tween<double>(begin: 0.4, end: 1).animate(CurvedAnimation(
-        parent: _c, curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack)));
-    final textFade = CurvedAnimation(
-        parent: _c, curve: const Interval(0.45, 0.85, curve: Curves.easeOut));
-    final textSlide = Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
-        .animate(CurvedAnimation(
-            parent: _c,
-            curve: const Interval(0.45, 0.9, curve: Curves.easeOutCubic)));
+    final logoFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.0, 0.4, curve: Curves.easeOut));
+    final logoScale = Tween<double>(begin: 0.6, end: 1).animate(CurvedAnimation(
+        parent: _c, curve: const Interval(0.0, 0.7, curve: Curves.easeOutBack)));
     final tagFade = CurvedAnimation(
-        parent: _c, curve: const Interval(0.7, 1.0, curve: Curves.easeOut));
+        parent: _c, curve: const Interval(0.6, 1.0, curve: Curves.easeOut));
 
     return Scaffold(
       body: Container(
@@ -70,14 +64,14 @@ class _SplashScreenState extends State<SplashScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               FadeTransition(
-                opacity: markFade,
+                opacity: logoFade,
                 child: ScaleTransition(
-                  scale: markScale,
+                  scale: logoScale,
                   child: AnimatedBuilder(
                     animation: _pulse,
                     builder: (_, child) => Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(31.2),
+                        borderRadius: BorderRadius.circular(40),
                         boxShadow: [
                           BoxShadow(
                             color: kGreen
@@ -89,19 +83,11 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       child: child,
                     ),
-                    child: const YutaMark(size: 104, glow: false),
+                    child: const YutaMark(size: 180, glow: false),
                   ),
                 ),
               ),
-              const SizedBox(height: 30),
-              FadeTransition(
-                opacity: textFade,
-                child: SlideTransition(
-                  position: textSlide,
-                  child: const YutaWordmark(fontSize: 26),
-                ),
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 28),
               FadeTransition(
                 opacity: tagFade,
                 child: const Text(
