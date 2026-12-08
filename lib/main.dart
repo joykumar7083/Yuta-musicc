@@ -17,7 +17,7 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.yuta.music.channel.audio',
+    androidNotificationChannelId: 'com.yuta.music.channel.audio.v2',
     androidNotificationChannelName: 'YUTA Music playback',
     androidNotificationChannelDescription:
         'Playback controls for YUTA Music',
@@ -29,6 +29,9 @@ Future<void> main() async {
     androidStopForegroundOnPause: false,
     androidNotificationIcon: 'drawable/ic_notification',
     notificationColor: kGreen,
+    // Load artwork for the system media notification when available.
+    preloadArtwork: true,
+    androidNotificationClickStartsActivity: true,
   );
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
