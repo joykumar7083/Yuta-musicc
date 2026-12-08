@@ -142,7 +142,7 @@ class YutaAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         return customAction('loadQueue', {'tracks': [raw], 'start': 0});
       }
       final current = _player.currentIndex ?? 0;
-      final at = name == 'insertTrack' ? (current + 1).clamp(0, _items.length) : _items.length;
+      final at = name == 'insertTrack' ? (current + 1).clamp(0, _items.length).toInt() : _items.length;
       _items.insert(at, item);
       await _playlist!.insert(at, _source(item));
       queue.add(List<MediaItem>.unmodifiable(_items));
