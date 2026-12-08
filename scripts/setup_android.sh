@@ -11,7 +11,7 @@ sed -i 's|<application|<uses-permission android:name="android.permission.INTERNE
 
 sed -i 's|android:label="[^"]*"|android:label="YUTA Music"|' "$MANIFEST"
 
-sed -i 's|</application>|    <service android:name="com.ryanheise.audioservice.AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true"><intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter></service>\n    <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>\n    </application>|' "$MANIFEST"
+sed -i 's|</application>|    <service android:name="com.ryanheise.audioservice.AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true" android:stopWithTask="false" android:enabled="true"><intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter></service>\n    <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>\n    </application>|' "$MANIFEST"
 
 KT=$(find android/app/src/main -name MainActivity.kt | head -n1)
 PKG=$(grep -m1 '^package ' "$KT")
@@ -42,21 +42,14 @@ cat > "$RES/drawable/ic_launcher_foreground.xml" <<'EOF'
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M33,35 L50,58 L67,35 M50,58 L50,78"
-        android:strokeColor="#FF2EE66B"
-        android:strokeWidth="9"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"/>
-    <path
-        android:pathData="M76,40 Q82,48 76,56"
-        android:strokeColor="#CC2EE66B"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round"/>
-    <path
-        android:pathData="M82,34 Q94,48 82,62"
-        android:strokeColor="#802EE66B"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round"/>
+        android:pathData="M54,8 C79.4,8 100,28.6 100,54 C100,79.4 79.4,100 54,100 C28.6,100 8,79.4 8,54 C8,28.6 28.6,8 54,8 Z"
+        android:fillColor="#FF07130B"
+        android:strokeColor="#FF24E66B"
+        android:strokeWidth="4"/>
+    <path android:pathData="M24,37 C40,28 67,28 84,37" android:strokeColor="#FF24E66B" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M29,49 C43,42 65,42 79,49" android:strokeColor="#FF24E66B" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M36,61 C46,56 60,56 70,61" android:strokeColor="#FF24E66B" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M70,31 L70,69 C70,76 62,80 57,75 C52,70 56,62 63,62 C65,62 67,63 68,64 L68,31 Z" android:fillColor="#FFFFFFFF"/>
 </vector>
 EOF
 
