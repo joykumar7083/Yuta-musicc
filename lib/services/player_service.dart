@@ -26,6 +26,10 @@ class PlayerService extends ChangeNotifier {
       loading = s.processingState == AudioProcessingState.loading ||
           s.processingState == AudioProcessingState.buffering;
       _playing = s.playing;
+      _shuffle = s.shuffleMode != AudioServiceShuffleMode.none;
+      _loop = s.repeatMode == AudioServiceRepeatMode.one ? LoopMode.one :
+          (s.repeatMode == AudioServiceRepeatMode.all || s.repeatMode == AudioServiceRepeatMode.group)
+              ? LoopMode.all : LoopMode.off;
       final i = s.queueIndex;
       if (i != null && i >= 0 && i < queue.length && i != index) {
         if (sleepAtEndOfTrack && i != _sleepTrackIndex) { _handler.pause(); _clearSleep(); }
@@ -33,12 +37,6 @@ class PlayerService extends ChangeNotifier {
         if (current != null) onTrackStart?.call(current!);
       }
       if (s.processingState == AudioProcessingState.completed && sleepAtEndOfTrack) _clearSleep();
-      notifyListeners();
-    }));
-    _subs.add(_handler.shuffleMode.listen((m) { _shuffle = m != AudioServiceShuffleMode.none; notifyListeners(); }));
-    _subs.add(_handler.repeatMode.listen((m) {
-      _loop = m == AudioServiceRepeatMode.one ? LoopMode.one :
-          (m == AudioServiceRepeatMode.all || m == AudioServiceRepeatMode.group) ? LoopMode.all : LoopMode.off;
       notifyListeners();
     }));
     _subs.add(_handler.mediaItem.listen((m) { if (m != null && current != null) onTrackStart?.call(current!); }));
