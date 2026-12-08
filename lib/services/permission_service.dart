@@ -14,7 +14,8 @@ Future<bool> ensureNotificationPermission() async {
     if (status.isDenied) status = await Permission.notification.request();
     return status.isGranted;
   } catch (_) {
-    return true;
+    // Do not report permission as granted if Android permission lookup failed.
+    return false;
   }
 }
 
