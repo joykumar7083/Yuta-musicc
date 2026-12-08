@@ -7,7 +7,7 @@ set -e
 MANIFEST=android/app/src/main/AndroidManifest.xml
 RES=android/app/src/main/res
 
-sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application android:usesCleartextTraffic="true"|' "$MANIFEST"
+sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>\n    <application android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true"|' "$MANIFEST"
 
 sed -i 's|android:label="[^"]*"|android:label="YUTA Music"|' "$MANIFEST"
 
@@ -26,11 +26,11 @@ EOF
 # ---- YUTA MUSIC icons -------------------------------------------------------
 mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26"
 
-# Adaptive launcher icon: green gradient background + dark "Y"
+# Adaptive launcher icon: dark glass background + neon green "Y" with sound waves
 cat > "$RES/drawable/ic_launcher_background.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#FF2EE66B" android:endColor="#FF0F8F3F"/>
+    <gradient android:angle="315" android:startColor="#FF16291D" android:endColor="#FF050806"/>
 </shape>
 EOF
 
@@ -42,11 +42,21 @@ cat > "$RES/drawable/ic_launcher_foreground.xml" <<'EOF'
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M37,35 L54,58 L71,35 M54,58 L54,78"
-        android:strokeColor="#FF07130B"
+        android:pathData="M33,35 L50,58 L67,35 M50,58 L50,78"
+        android:strokeColor="#FF2EE66B"
         android:strokeWidth="9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
+    <path
+        android:pathData="M76,40 Q82,48 76,56"
+        android:strokeColor="#CC2EE66B"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M82,34 Q94,48 82,62"
+        android:strokeColor="#802EE66B"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"/>
 </vector>
 EOF
 

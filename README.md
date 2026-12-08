@@ -4,30 +4,17 @@ A Spotify-style personal music player built with Flutter for Android.
 
 ## Features
 
-- JioSaavn-powered song search and streaming through the configured YUTA Music API.
-- Song, album, artist and playlist search endpoints.
-- Song details by ID, multiple songs by IDs/link, and song suggestions.
+- Song, album, artist and playlist search, with full Artist and Album pages.
+- Smart recommendations ("Made for you", "Because you listened to", artists you may like).
+- Autoplay similar songs when your queue ends.
 - Home, genre search, library, liked songs, playlists and recently played.
 - Queue, shuffle, repeat, gapless playback and playback speed.
-- Background playback with lock-screen and notification controls.
+- Background playback with lock-screen and notification controls (keeps playing after the app is closed).
+- Offline downloads and automatic scan of every song on the phone (after storage permission).
+- iOS 17 style "No Internet" dialog that opens Offline Music.
+- Settings screen: streaming quality, autoplay, notifications, background playback, storage, offline alert.
 - Sleep timer and locally saved library.
-- iOS-inspired glass UI.
-
-## API
-
-Base URL: `https://yuta-music-api.vercel.app`
-
-The app uses these routes:
-- `/api/search/songs?query=`
-- `/api/search/albums?query=`
-- `/api/search/artists?query=`
-- `/api/search/playlists?query=`
-- `/api/songs/{id}`
-- `/api/songs?ids=` or `/api/songs?link=`
-- `/api/songs/{id}/suggestions`
-- `/api/albums?id=` or `/api/albums?link=`
-- `/api/artists?id=` or `/api/artists?link=`
-- `/api/playlists?id=` or `/api/playlists?link=`
+- Animated iOS-inspired glass UI.
 
 ## Build APK with GitHub Actions
 
@@ -38,7 +25,7 @@ Every push to `main`, pull request to `main`, or manual workflow dispatch runs t
 3. Open the latest run after it completes.
 4. Download the **YUTA-Music-Android** artifact ZIP and extract the APK.
 
-No API key or GitHub secret is required for the configured API base URL.
+No API key or GitHub secret is required.
 
 ## Local build
 
@@ -49,7 +36,7 @@ flutter create --platforms=android --org com.yuta.music .
 bash scripts/setup_android.sh
 flutter pub get
 flutter analyze
-flutter build apk --release
+flutter build apk --release --obfuscate --split-debug-info=build/debug-info
 ```
 
 ## Note
