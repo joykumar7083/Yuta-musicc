@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'services/aggregated_music_source.dart';
 import 'services/connectivity_service.dart';
 import 'services/device_music_service.dart';
 import 'services/download_service.dart';
@@ -36,19 +37,35 @@ Future<void> main() async {
   ));
   final settings = SettingsService();
   await settings.load();
-  final source = JioSaavnSource()..setQuality(settings.quality);
-  runApp(YutaApp(settings: settings, source: source, audioHandler: audioHandler));
+  final legacySource = JioSaavnSource()..setQuality(settings.quality);
+  final source = AggregatedMusicSource();
+  runApp(YutaApp(
+    settings: settings,
+    source: source,
+    legacySource: legacySource,
+    audioHandler: audioHandler,
+  ));
 }
 
 class YutaApp extends StatelessWidget {
   final SettingsService settings;
-  final JioSaavnSource source;
+  final MusicSource source;
+  final JioSaavnSource legacySource;
   final AudioHandler audioHandler;
-  const YutaApp({super.key, required this.settings, required this.source, required this.audioHandler});
+
+  const YutaApp({
+    super.key,
+    required this.settings,
+    required this.source,
+    required this.legacySource,
+    required this.audioHandler,
+  });
+
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
       Provider<MusicSource>.value(value: source),
+      Provider<JioSaavnSource>.value(value: legacySource),
       ChangeNotifierProvider<SettingsService>.value(value: settings),
       ChangeNotifierProvider(create: (_) => PlayerService(audioHandler)),
       ChangeNotifierProvider(create: (_) => LibraryService()..load()),
