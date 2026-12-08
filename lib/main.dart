@@ -22,9 +22,11 @@ Future<void> main() async {
     androidNotificationChannelDescription:
         'Playback controls for YUTA Music',
     // Not ongoing: the notification can be dismissed once playback is paused.
-    // Playback itself keeps running after the app is swiped away, because the
-    // audio service is declared with stopWithTask="false" in the manifest.
     androidNotificationOngoing: false,
+    // Keep the service in the foreground while paused, so the song card stays
+    // in the notification bar and playback is not killed when the app is
+    // minimised or swiped away.
+    androidStopForegroundOnPause: false,
     // Monochrome YUTA icon + brand colour in the notification / lock screen.
     androidNotificationIcon: 'drawable/ic_notification',
     notificationColor: kGreen,
