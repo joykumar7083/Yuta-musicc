@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// The YUTA mark: a bold "Y" on a green gradient squircle.
+/// The YUTA mark: neon "Y" with sound waves on a dark glass squircle.
 class YutaMark extends StatelessWidget {
   final double size;
   final bool glow;
@@ -18,8 +18,8 @@ class YutaMark extends StatelessWidget {
         boxShadow: glow
             ? [
                 BoxShadow(
-                  color: kGreen.withAlpha(80),
-                  blurRadius: size * 0.45,
+                  color: kGreen.withAlpha(90),
+                  blurRadius: size * 0.5,
                 ),
               ]
             : null,
@@ -37,27 +37,72 @@ class _YutaMarkPainter extends CustomPainter {
     final s = size.width;
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(s * 0.3));
-    final bg = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF2EE66B), Color(0xFF0F8F3F)],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, bg);
 
-    final stroke = Paint()
-      ..color = const Color(0xFF07130B)
+    // Dark glass body
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF16291D), Color(0xFF050806)],
+        ).createShader(rect),
+    );
+    // Soft green light from the top-left corner
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.7, -0.8),
+          radius: 1.0,
+          colors: [Color(0x401DB954), Color(0x00000000)],
+        ).createShader(rect),
+    );
+    // Thin glass rim
+    canvas.drawRRect(
+      rrect.deflate(s * 0.012),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.02
+        ..color = const Color(0x2EFFFFFF),
+    );
+
+    // Neon Y
+    final y = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF7BFFB0), Color(0xFF1DB954)],
+      ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = s * 0.115
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final path = Path()
-      ..moveTo(s * 0.30, s * 0.27)
-      ..lineTo(s * 0.50, s * 0.52)
-      ..lineTo(s * 0.70, s * 0.27)
-      ..moveTo(s * 0.50, s * 0.52)
-      ..lineTo(s * 0.50, s * 0.77);
-    canvas.drawPath(path, stroke);
+      ..moveTo(s * 0.25, s * 0.27)
+      ..lineTo(s * 0.45, s * 0.52)
+      ..lineTo(s * 0.65, s * 0.27)
+      ..moveTo(s * 0.45, s * 0.52)
+      ..lineTo(s * 0.45, s * 0.77);
+    canvas.drawPath(path, y);
+
+    // Sound waves
+    final wave = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = s * 0.04;
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.77, s * 0.31)
+        ..quadraticBezierTo(s * 0.85, s * 0.40, s * 0.77, s * 0.49),
+      wave..color = const Color(0xCC2EE66B),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(s * 0.83, s * 0.24)
+        ..quadraticBezierTo(s * 0.96, s * 0.40, s * 0.83, s * 0.56),
+      wave..color = const Color(0x802EE66B),
+    );
   }
 
   @override
