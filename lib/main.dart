@@ -23,7 +23,7 @@ Future<void> main() async {
       androidNotificationChannelName: 'YUTA Music playback',
       androidNotificationChannelDescription: 'Playback controls for YUTA Music',
       androidNotificationIcon: 'mipmap/ic_launcher',
-      androidNotificationColor: kGreen.value,
+      notificationColor: kGreen,
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: false,
       androidNotificationClickStartsActivity: true,
