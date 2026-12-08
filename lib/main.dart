@@ -27,7 +27,9 @@ Future<void> main() async {
     // Keep the media service foreground while paused; the user can resume from
     // the notification without reopening the app.
     androidStopForegroundOnPause: false,
-    androidNotificationIcon: 'drawable/ic_notification',
+    // Use the generated Android launcher resource as the notification small icon.
+    // This avoids a missing/stripped custom drawable preventing startForeground().
+    androidNotificationIcon: 'mipmap/ic_launcher',
     notificationColor: kGreen,
     // Load artwork for the system media notification when available.
     preloadArtwork: true,
