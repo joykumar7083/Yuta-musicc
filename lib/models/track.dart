@@ -24,7 +24,7 @@ class Track {
     required this.duration,
     this.source = 'legacy',
     this.downloadUrl = '',
-    this.downloadable = true,
+    this.downloadable = false,
   });
 
   Track copyWith({
@@ -55,7 +55,7 @@ class Track {
     source: (j['source'] ?? 'legacy').toString(),
     downloadUrl: (j['downloadUrl'] ?? '').toString(),
     // Keep old saved tracks compatible; new provider tracks explicitly send this flag.
-    downloadable: j['downloadable'] is bool ? j['downloadable'] as bool : true,
+    downloadable: j['downloadable'] is bool ? j['downloadable'] as bool : false,
   );
 
   Map<String, dynamic> toJson() => {
